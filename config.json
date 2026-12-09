@@ -1,0 +1,24 @@
+{
+  "pair": "XBTEUR",
+  "interval_minutes": 5,
+  "start_capital_eur": 10.0,
+  "fee_rate": 0.004,
+  "strategy": {
+    "ema_fast": 9,
+    "ema_slow": 21,
+    "rsi_period": 14,
+    "rsi_buy_max": 70,
+    "rsi_sell_min": 30,
+    "atr_period": 14,
+    "stop_loss_atr": 1.5,
+    "take_profit_atr": 3.0
+  },
+  "risk": {
+    "position_size_pct": 100,
+    "max_daily_loss_pct": 20,
+    "daily_target_pct": 100
+  },
+  "live": {
+    "min_order_eur": 5.0
+  }
+}
