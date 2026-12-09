@@ -1,0 +1,18 @@
+{
+  "eur": 10.0,
+  "btc": 0.0,
+  "entry": null,
+  "stop": null,
+  "target": null,
+  "day": "2026-12-09",
+  "day_start": 10.0,
+  "trades": [],
+  "equity_history": [
+    [
+      1796851200,
+      10.0
+    ]
+  ],
+  "halted": false,
+  "last_candle": 1796851200
+}
