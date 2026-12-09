@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>Trading-Bot Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --good: #0aac23; --good-text: #006c10; --critical: #dc3c3d; --warning: #fbb315;
+  --bad-text: #b32a2b;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good: #0aac23; --good-text: #53c556; --critical: #dc3c3d; --bad-text: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  padding: max(12px, env(safe-area-inset-top)) 12px 32px; }
+.wrap { max-width: 1100px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { font-size: 18px; margin: 0; font-weight: 600; }
+.badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+.badge.paper { background: var(--surface-1); color: var(--text-secondary); }
+.badge.live { background: var(--critical); color: #fff; border-color: transparent; }
+.status { margin-left: auto; font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.dot.stale { background: var(--critical); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+@media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.tile .label { font-size: 12px; color: var(--text-secondary); }
+.tile .value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.up { color: var(--good-text); } .down { color: var(--bad-text); }
+.card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.card .subtitle { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+@media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.sw.dash { background: none !important; border-top: 2px dashed; height: 0; }
+.chart { position: relative; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 8px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+  white-space: nowrap; display: none; z-index: 2; font-variant-numeric: tabular-nums; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .row b { margin-left: auto; padding-left: 12px; font-weight: 600; }
+.tip .t { color: var(--text-secondary); margin-bottom: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--text-secondary); font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+td { padding: 6px; border-bottom: 1px solid var(--grid); }
+td.num, th.num { text-align: right; }
+.side { font-weight: 600; font-size: 12px; }
+.empty { color: var(--text-secondary); font-size: 13px; padding: 12px 0; }
+.log { font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--text-secondary);
+  max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.banner { display: none; margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
+  background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--warning); }
+.limits { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1 id="title">Trading-Bot</h1>
+    <span id="mode" class="badge paper">PAPER</span>
+    <div class="status"><span id="dot" class="dot"></span><span id="updated">verbinde …</span></div>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="tiles">
+    <div class="card tile"><div class="label">Depotwert</div><div class="value" id="t-eq">–</div><div class="sub" id="t-eq-sub">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Heute</div><div class="value" id="t-day">–</div><div class="sub" id="t-day-sub">&nbsp;</div></div>
+    <div class="card tile"><div class="label" id="t-price-label">Kurs</div><div class="value" id="t-price">–</div><div class="sub" id="t-price-sub">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Position</div><div class="value" id="t-pos">–</div><div class="sub" id="t-pos-sub">&nbsp;</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Kurs &amp; Signale</h2>
+    <div class="subtitle" id="price-sub">Letzte Kerzen · Kauf ▲ / Verkauf ▼</div>
+    <div class="legend" id="price-legend"></div>
+    <div class="chart" id="price-chart"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Depotverlauf</h2>
+      <div class="subtitle">Euro, gestrichelt = Startkapital</div>
+      <div class="chart" id="eq-chart"></div>
+      <div class="limits" id="limits"></div>
+    </div>
+    <div class="card">
+      <h2>Trades</h2>
+      <div class="subtitle">Neueste zuerst</div>
+      <div id="trades"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:10px">
+    <h2>Protokoll</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const eur = (v, d = 2) => v == null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' €';
+const pct = v => (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
+const tm = t => new Date(t * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const dtm = t => new Date(t * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function niceTicks(min, max, n) {
+  const span = max - min || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+  const out = []; for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(v);
+  return out;
+}
+
+/* Generic line chart: series [{name,color,values,width,end}], refs [{value,color,label}], markers */
+function lineChart(host, { xs, series, refs = [], markers = [], fmt, height = 260, tipRows }) {
+  host.innerHTML = '';
+  const W = host.clientWidth || 600, H = height;
+  const m = { l: 8, r: 64, t: 10, b: 22 };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img' }, host);
+  const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
+  if (!xs.length) return;
+  let lo = Infinity, hi = -Infinity;
+  series.forEach(s => s.values.forEach(v => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+  refs.forEach(r => { lo = Math.min(lo, r.value); hi = Math.max(hi, r.value); });
+  const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1; lo -= pad; hi += pad;
+  const x = i => m.l + (xs.length === 1 ? 0 : i / (xs.length - 1)) * (W - m.l - m.r);
+  const y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  // grid + y ticks (right side)
+  niceTicks(lo, hi, 4).forEach(v => {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: css('--grid'), 'stroke-width': 1 }, svg);
+    el('text', { x: W - m.r + 6, y: y(v) + 4 }, svg).textContent = fmt(v);
+  });
+  // x ticks
+  const nx = Math.max(2, Math.floor((W - m.l - m.r) / 90));
+  for (let k = 0; k < nx; k++) {
+    const i = Math.round(k * (xs.length - 1) / (nx - 1));
+    const t = el('text', { x: x(i), y: H - 6, 'text-anchor': k === 0 ? 'start' : k === nx - 1 ? 'end' : 'middle' }, svg);
+    t.textContent = tm(xs[i]);
+  }
+  // reference lines
+  refs.forEach(r => {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(r.value), y2: y(r.value), stroke: r.color, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+    if (r.label) el('text', { x: m.l + 4, y: y(r.value) - 4, style: 'fill:var(--text-secondary)' }, svg).textContent = r.label;
+  });
+  // series
+  series.forEach(s => {
+    let d = ''; s.values.forEach((v, i) => { if (v != null) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); });
+    el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.width || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+  });
+  // end label for main series
+  const main = series[0], last = main.values[main.values.length - 1];
+  if (main.end && last != null) {
+    el('circle', { cx: x(xs.length - 1), cy: y(last), r: 4, fill: main.color, stroke: css('--surface-1'), 'stroke-width': 2 }, svg);
+  }
+  // markers
+  markers.forEach(mk => {
+    const cx = x(mk.i), cy = y(mk.v), up = mk.type === 'BUY', s = 7;
+    const pts = up ? `${cx},${cy + 4} ${cx - s},${cy + 4 + s * 1.6} ${cx + s},${cy + 4 + s * 1.6}`
+                   : `${cx},${cy - 4} ${cx - s},${cy - 4 - s * 1.6} ${cx + s},${cy - 4 - s * 1.6}`;
+    el('polygon', { points: pts, fill: up ? css('--good') : css('--critical'), stroke: css('--surface-1'), 'stroke-width': 2 }, svg);
+  });
+  // hover layer
+  const cross = el('line', { y1: m.t, y2: H - m.b, stroke: css('--axis'), 'stroke-width': 1, visibility: 'hidden' }, svg);
+  const dots = series.map(s => el('circle', { r: 4, fill: s.color, stroke: css('--surface-1'), 'stroke-width': 2, visibility: 'hidden' }, svg));
+  const hit = el('rect', { x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: 'transparent' }, svg);
+  function move(ev) {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(xs.length - 1, Math.round((sx - m.l) / (W - m.l - m.r) * (xs.length - 1))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    series.forEach((s, k) => { const v = s.values[i]; if (v == null) return dots[k].setAttribute('visibility', 'hidden');
+      dots[k].setAttribute('cx', x(i)); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); });
+    tip.innerHTML = `<div class="t">${dtm(xs[i])}</div>` + (tipRows ? tipRows(i) :
+      series.map(s => `<div class="row"><span class="sw" style="background:${s.color}"></span>${s.name}<b>${fmt(s.values[i])}</b></div>`).join(''));
+    tip.style.display = 'block';
+    const px = x(i) * r.width / W, tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(0, px + 12 + tw > r.width ? px - tw - 12 : px + 12), r.width - tw) + 'px';
+    tip.style.top = '4px';
+  }
+  function leave() { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); }
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); hit.addEventListener('pointerleave', leave);
+}
+
+let data = null;
+function render() {
+  if (!data) return;
+  const d = data, coin = d.pair.replace(/EUR$/, '').replace('XBT', 'BTC');
+  $('title').textContent = `Trading-Bot · ${coin}/EUR`;
+  $('mode').textContent = d.mode === 'live' ? 'LIVE · ECHTGELD' : 'PAPER · Spielgeld';
+  $('mode').className = 'badge ' + (d.mode === 'live' ? 'live' : 'paper');
+
+  // tiles
+  const total = d.equity != null ? (d.equity / d.start_capital - 1) * 100 : 0;
+  $('t-eq').textContent = eur(d.equity);
+  $('t-eq-sub').innerHTML = `<span class="${total >= 0 ? 'up' : 'down'}">${total >= 0 ? '▲' : '▼'} ${pct(total)}</span> seit Start (${eur(d.start_capital)})`;
+  const day = d.day_start ? (d.equity / d.day_start - 1) * 100 : 0;
+  $('t-day').innerHTML = `<span class="${day >= 0 ? 'up' : 'down'}">${pct(day)}</span>`;
+  $('t-day-sub').textContent = `Ziel ${pct(d.risk.daily_target_pct)} · Stopp ${pct(-d.risk.max_daily_loss_pct)}`;
+  $('t-price-label').textContent = `${coin}-Kurs`;
+  $('t-price').textContent = eur(d.price, 0);
+  const lastC = d.candles[d.candles.length - 1];
+  $('t-price-sub').textContent = lastC ? `RSI ${lastC.rsi.toFixed(0)} · ${d.interval}-Min-Kerzen` : '';
+  if (d.btc > 0) {
+    const pl = (d.price / d.entry - 1) * 100;
+    $('t-pos').innerHTML = `<span class="${pl >= 0 ? 'up' : 'down'}">${pct(pl)}</span>`;
+    $('t-pos-sub').textContent = `${d.btc.toFixed(6)} ${coin} · Einstieg ${eur(d.entry, 0)}`;
+  } else {
+    $('t-pos').textContent = 'Keine';
+    $('t-pos-sub').textContent = `${eur(d.eur)} Bargeld · wartet auf Signal`;
+  }
+
+  // banner
+  const b = $('banner');
+  if (d.halted) { b.style.display = 'block'; b.textContent = '⏸ Tageslimit erreicht – der Bot pausiert bis Mitternacht (UTC).'; }
+  else b.style.display = 'none';
+
+  // price chart
+  const C = d.candles, xs = C.map(c => c.t);
+  const s1 = css('--series-1'), s2 = css('--series-2'), s3 = css('--series-3');
+  const refs = [];
+  if (d.btc > 0) {
+    refs.push({ value: d.target, color: css('--good'), label: 'Take-Profit ' + eur(d.target, 0) });
+    refs.push({ value: d.stop, color: css('--critical'), label: 'Stop-Loss ' + eur(d.stop, 0) });
+  }
+  const markers = [];
+  d.trades.forEach(t => {
+    if (t.t < xs[0]) return;
+    let i = xs.findIndex(x => x >= t.t); if (i < 0) i = xs.length - 1;
+    markers.push({ i, v: t.price, type: t.side });
+  });
+  $('price-legend').innerHTML =
+    `<span><i class="sw" style="background:${s1}"></i>Kurs</span>` +
+    `<span><i class="sw" style="background:${s2}"></i>EMA schnell</span>` +
+    `<span><i class="sw" style="background:${s3}"></i>EMA langsam</span>` +
+    (d.btc > 0 ? `<span><i class="sw dash" style="border-color:${css('--good')}"></i>Take-Profit</span><span><i class="sw dash" style="border-color:${css('--critical')}"></i>Stop-Loss</span>` : '');
+  $('price-sub').textContent = C.length ? `${dtm(xs[0])} – ${tm(xs[xs.length - 1])} · Kauf ▲ / Verkauf ▼` : 'Noch keine Daten';
+  lineChart($('price-chart'), {
+    xs, refs, markers, height: window.innerWidth < 600 ? 230 : 300,
+    fmt: v => v == null ? '–' : Math.round(v).toLocaleString('de-DE'),
+    series: [
+      { name: 'Kurs', color: s1, values: C.map(c => c.c), end: true },
+      { name: 'EMA schnell', color: s2, values: C.map(c => c.ef) },
+      { name: 'EMA langsam', color: s3, values: C.map(c => c.es) },
+    ],
+    tipRows: i => [['Kurs', s1, C[i].c], ['EMA schnell', s2, C[i].ef], ['EMA langsam', s3, C[i].es]]
+      .map(([n, c, v]) => `<div class="row"><span class="sw" style="background:${c}"></span>${n}<b>${eur(v, 0)}</b></div>`).join('') +
+      `<div class="row"><span class="sw"></span>RSI<b>${C[i].rsi.toFixed(0)}</b></div>`,
+  });
+
+  // equity chart
+  const E = d.equity_history.slice();
+  if (d.equity != null && d.updated) E.push([Math.floor(d.updated), d.equity]);
+  if (E.length < 2) {
+    $('eq-chart').innerHTML = '<div class="empty">Der Verlauf erscheint nach den ersten abgeschlossenen Kerzen.</div>';
+  } else {
+    lineChart($('eq-chart'), {
+      xs: E.map(e => e[0]), height: 200,
+      fmt: v => v == null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      series: [{ name: 'Depot', color: s1, values: E.map(e => e[1]), end: true }],
+      refs: [{ value: d.start_capital, color: css('--axis') }],
+      tipRows: i => `<div class="row">Depot<b>${eur(E[i][1])}</b></div>`,
+    });
+  }
+  $('limits').textContent = `Tagesstart ${eur(d.day_start)} · Pause bei ${eur(d.day_start * (1 - d.risk.max_daily_loss_pct / 100))} oder ${eur(d.day_start * (1 + d.risk.daily_target_pct / 100))}`;
+
+  // trades
+  const T = d.trades.slice().reverse();
+  $('trades').innerHTML = T.length ? `<table><thead><tr><th>Zeit</th><th>Art</th><th class="num">Kurs</th><th class="num">Betrag</th><th class="num">Ergebnis</th></tr></thead><tbody>` +
+    T.map(t => `<tr><td>${dtm(t.t)}</td>
+      <td class="side ${t.side === 'BUY' ? 'up' : 'down'}">${t.side === 'BUY' ? '▲ Kauf' : '▼ Verkauf'}</td>
+      <td class="num">${eur(t.price, 0)}</td><td class="num">${eur(t.eur)}</td>
+      <td class="num">${t.side === 'SELL' ? `<span class="${t.pnl_pct >= 0 ? 'up' : 'down'}">${pct(t.pnl_pct)}</span><br><small style="color:var(--text-secondary)">${t.reason || ''}</small>` : ''}</td></tr>`).join('') +
+    '</tbody></table>' : '<div class="empty">Noch keine Trades. Der Bot kauft, sobald die schnelle EMA die langsame von unten kreuzt.</div>';
+
+  // log
+  const log = $('log'); log.textContent = d.logs.slice().reverse().join('\n');
+}
+
+// Auf GitHub Pages: Daten aus dem Branch "data" lesen, lokal: vom Bot-Server
+const GH = location.hostname.endsWith('github.io');
+const DATA_URL = GH
+  ? `https://raw.githubusercontent.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}/data/data.json`
+  : 'api/data';
+const STALE = GH ? 1800 : 120;
+async function poll() {
+  try {
+    const r = await fetch(DATA_URL + (GH ? '?t=' + Date.now() : ''), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+    render();
+    const age = Date.now() / 1000 - (data.updated || 0);
+    $('dot').className = 'dot' + (age > STALE ? ' stale' : '');
+    $('updated').textContent = data.updated ? `aktualisiert ${new Date(data.updated * 1000).toLocaleTimeString('de-DE')}` : 'warte auf erste Kurse …';
+  } catch (e) {
+    $('dot').className = 'dot stale';
+    $('updated').textContent = GH ? 'Noch keine Daten – läuft der Workflow schon?' : 'Bot nicht erreichbar';
+  }
+}
+poll(); setInterval(poll, GH ? 60000 : 10000);
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+</script>
+</body>
+</html>
