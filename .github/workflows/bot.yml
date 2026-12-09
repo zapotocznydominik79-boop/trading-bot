@@ -1,0 +1,47 @@
+name: Trading-Bot (Paper)
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"     # alle 5 Minuten (GitHub startet manchmal etwas später)
+  workflow_dispatch:           # manuell starten: Actions → Trading-Bot → Run workflow
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trading-bot
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten
+        run: pip install requests
+
+      - name: Daten-Branch holen
+        run: |
+          git config --global user.name "trading-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin data:data; then
+            git worktree add data data
+          else
+            git worktree add --orphan -b data data
+          fi
+
+      - name: Bot-Durchlauf
+        run: python3 bot.py tick --state-dir data
+
+      - name: Ergebnis speichern
+        run: |
+          cd data
+          git add -A
+          git commit -q -m "tick $(date -u +%H:%M)" || exit 0
+          git push origin data
