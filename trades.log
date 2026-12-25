@@ -1,6 +1,3 @@
-[2026-12-12 13:35:00] TAKE-PROFIT @ 44504.7  +0.41%
-[2026-12-12 13:55:48] 17 neue Kerze(n) · Kurs 44351.0 €  RSI 51  Depot 8.56 €  heute -1.80%
-[2026-12-12 14:58:16] 12 neue Kerze(n) · Kurs 44614.6 €  RSI 60  Depot 8.56 €  heute -1.80%
 [2026-12-12 16:00:00] 12 neue Kerze(n) · Kurs 44647.9 €  RSI 58  Depot 8.56 €  heute -1.80%
 [2026-12-12 17:07:15] 14 neue Kerze(n) · Kurs 44467.1 €  RSI 34  Depot 8.56 €  heute -1.80%
 [2026-12-12 18:08:43] 12 neue Kerze(n) · Kurs 44435.7 €  RSI 42  Depot 8.56 €  heute -1.80%
@@ -498,3 +495,6 @@
 [2026-12-25 05:42:02] 10 neue Kerze(n) · Kurs 46439.9 €  RSI 65  Depot 5.15 €  heute -0.29%
 [2026-12-25 06:36:15] 11 neue Kerze(n) · Kurs 46476.7 €  RSI 64  Depot 5.15 €  heute -0.29%
 [2026-12-25 07:47:21] 14 neue Kerze(n) · Kurs 46345.4 €  RSI 42  Depot 5.15 €  heute -0.29%
+[2026-12-25 07:55:00] KAUF @ 46867.4  SL 46615.6  TP 47370.9  RSI 69
+[2026-12-25 08:00:00] STOP-LOSS @ 46615.6  -0.54%
+[2026-12-25 08:38:25] 10 neue Kerze(n) · Kurs 46568.4 €  RSI 54  Depot 5.08 €  heute -1.62%
